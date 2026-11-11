@@ -9,7 +9,6 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 442488}
-  - component: {fileID: 19370486}
   - component: {fileID: 3302532}
   - component: {fileID: 2319546}
   m_Layer: 0
@@ -34,15 +33,6 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!193 &19370486
-Tree:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 199470}
-  m_SpeedTreeWindAsset: {fileID: 0}
-  m_TreeData: {fileID: 0}
 --- !u!33 &3302532
 MeshFilter:
   m_ObjectHideFlags: 0
@@ -50,7 +40,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 199470}
-  m_Mesh: {fileID: 0}
+  m_Mesh: {fileID: 4310090}
 --- !u!23 &2319546
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -76,8 +66,8 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 0}
-  - {fileID: 0}
+  - {fileID: 2182558}
+  - {fileID: 2167682}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
