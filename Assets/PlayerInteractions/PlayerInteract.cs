@@ -7,6 +7,9 @@ public class PlayerInteract : MonoBehaviour
     public float interactRange = 3f;
     public KeyCode interactKey = KeyCode.E;
     [SerializeField] private Hutan.Ritual.IncenseInventory _inventory;
+    [SerializeField] private Hutan.Ritual.KeyInventory _keys;
+    /// <summary>Pesan singkat untuk HUD (mis. "Peti terkunci").</summary>
+    public event System.Action<string> Feedback;
 
     private PickupItem heldItem;
     private System.IDisposable _keySubscription;
@@ -55,7 +58,45 @@ public class PlayerInteract : MonoBehaviour
     {
         if (playerCamera == null || holdPoint == null || _inventory == null ||
             !Application.isFocused || Cursor.lockState != CursorLockMode.Locked) return false;
-        return heldItem == null ? TryPickUp() : TryPlace();
+        var collider = TargetCollider();
+        if (collider != null)
+        {
+            // Kunci dan peti terkunci bisa diinteraksi walau tangan sedang membawa dupa.
+            var key = collider.GetComponentInParent<Hutan.Ritual.ChestKey>();
+            if (key != null) return TryCollectKey(key);
+            var chest = collider.GetComponentInParent<Hutan.Ritual.IncenseChest>();
+            if (chest != null && chest.Locked) return TryUnlockChest(chest);
+        }
+        return heldItem == null ? TryPickUp(collider) : TryPlace(collider);
+    }
+    Hutan.Ritual.KeyInventory Keys
+    {
+        get
+        {
+            if (_keys == null) _keys = GetComponent<Hutan.Ritual.KeyInventory>();
+            return _keys;
+        }
+    }
+    bool TryCollectKey(Hutan.Ritual.ChestKey key)
+    {
+        if (Keys == null) return false;
+        if (!key.TryCollect(Keys))
+        {
+            if (Keys.HasKey) Feedback?.Invoke("Kamu sudah membawa kunci");
+            return false;
+        }
+        Feedback?.Invoke("Kunci didapat — gunakan untuk membuka peti dupa");
+        return true;
+    }
+    bool TryUnlockChest(Hutan.Ritual.IncenseChest chest)
+    {
+        if (!chest.TryUnlock(Keys))
+        {
+            Feedback?.Invoke("Peti terkunci — cari kuncinya di hutan");
+            return false;
+        }
+        Feedback?.Invoke("Peti terbuka! Ambil dupa di dalamnya");
+        return true;
     }
     public bool TryHold(PickupItem item)
     {
@@ -67,9 +108,8 @@ public class PlayerInteract : MonoBehaviour
         heldItem = item;
         return true;
     }
-    bool TryPickUp()
+    bool TryPickUp(Collider collider)
     {
-        var collider = TargetCollider();
         if (collider == null) return false;
         var item = collider.GetComponentInParent<PickupItem>();
         if (item != null) return TryHold(item);
@@ -77,9 +117,8 @@ public class PlayerInteract : MonoBehaviour
         if (chest != null) return chest.TryTakeIncense(this);
         return false;
     }
-    bool TryPlace()
+    bool TryPlace(Collider collider)
     {
-        var collider = TargetCollider();
         if (collider == null || !_inventory.HasIncense) return false;
         var spot = collider.GetComponentInParent<PlaceSpot>();
         if (spot == null || !spot.TryPlace(heldItem)) return false;

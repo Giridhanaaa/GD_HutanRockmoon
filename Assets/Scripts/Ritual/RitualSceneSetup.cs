@@ -12,6 +12,9 @@ namespace Hutan.Ritual
         [SerializeField] private Transform[] _homes;
         [SerializeField] private IncenseChest _chest;
         [SerializeField] private RitualStone[] _stones;
+        [Header("Kunci Peti")]
+        [SerializeField] private KeyInventory _keys;
+        [SerializeField] private ChestKey _chestKey;
         public bool Ready { get; private set; }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -42,6 +45,11 @@ namespace Hutan.Ritual
             _interactor.ResetSession();
             _inventory.ResetSession();
             for (int i = 0; i < 7; i++) _incense[i].ResetAt(_homes[i]);
+            if (_keys == null) _keys = _inventory.GetComponent<KeyInventory>();
+            if (_keys != null) _keys.ResetSession();
+            if (_chestKey != null) _chestKey.ResetSession();
+            else if (_chest.RequiresKey)
+                Debug.LogWarning("Peti membutuhkan kunci tetapi ChestKey belum di-assign; peti tidak akan bisa dibuka", this);
             _chest.ResetSession();
             foreach (var stone in _stones)
             {

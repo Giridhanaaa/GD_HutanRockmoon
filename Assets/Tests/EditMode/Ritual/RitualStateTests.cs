@@ -76,6 +76,31 @@ namespace Hutan.Tests
             Call(_inventory, "ResetSession");
             Assert.That(Read(_inventory, "HasIncense"), Is.EqualTo(false));
         }
+        [Test] public void KeyInventoryHoldsOneKeyAndConsumesIt()
+        {
+            var keys = _fixture.AddComponent(GameType("KeyInventory"));
+            Assert.That(Call(keys, "TryUseKey"), Is.EqualTo(false));
+            Assert.That(Call(keys, "TryTakeKey"), Is.EqualTo(true));
+            Assert.That(Call(keys, "TryTakeKey"), Is.EqualTo(false));
+            Assert.That(Call(keys, "TryUseKey"), Is.EqualTo(true));
+            Assert.That(Read(keys, "HasKey"), Is.EqualTo(false));
+        }
+        [Test] public void LockedChestNeedsKeyAndRelocksOnReset()
+        {
+            var keys = _fixture.AddComponent(GameType("KeyInventory"));
+            var chest = _fixture.AddComponent(GameType("IncenseChest"));
+            Call(chest, "ResetSession");
+            Assert.That(Read(chest, "Locked"), Is.EqualTo(true));
+            Assert.That(Call(chest, "TryUnlock", keys), Is.EqualTo(false));
+            Assert.That(Call(chest, "Interact", _inventory), Is.EqualTo("Peti terkunci — cari kuncinya"));
+            Assert.That(Read(_inventory, "HasIncense"), Is.EqualTo(false));
+            Call(keys, "TryTakeKey");
+            Assert.That(Call(chest, "TryUnlock", keys), Is.EqualTo(true));
+            Assert.That(Read(chest, "Locked"), Is.EqualTo(false));
+            Assert.That(Read(keys, "HasKey"), Is.EqualTo(false));
+            Call(chest, "ResetSession");
+            Assert.That(Read(chest, "Locked"), Is.EqualTo(true));
+        }
         private static Component SceneSpawner()
         {
             for (int i = 0; i < SceneManager.sceneCount; i++)

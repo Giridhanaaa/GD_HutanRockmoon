@@ -78,7 +78,9 @@ namespace Hutan.Ritual
             var generated = new GameObject("Ritual Runtime");
             generated.transform.SetParent(transform, false);
             _runtimeRoot = generated.transform;
-            Instantiate(_chestPrefab, layout[1], Quaternion.Euler(0, angle, 0), _runtimeRoot);
+            var chest = Instantiate(_chestPrefab, layout[1], Quaternion.Euler(0, angle, 0), _runtimeRoot).GetComponent<IncenseChest>();
+            // Spawner acak belum memunculkan kunci, jadi petinya dibiarkan tidak terkunci.
+            if (chest != null) chest.SetRequiresKey(false);
             for (int i = 2; i < 5; i++) Instantiate(_incensePrefab, layout[i], Quaternion.identity, _runtimeRoot);
             var stones = new RitualStone[RitualManager.RequiredIncense];
             for (int i = 0; i < stones.Length; i++)
