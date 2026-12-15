@@ -7,8 +7,9 @@ using UnityEngine.UI;
 
 /// <summary>
 /// Jumpscare saat hantu menangkap pemain: kontrol pemain dimatikan, kamera menoleh ke hantu,
-/// hantu menerjang ke depan wajah sambil menjerit dan layar bergetar, lalu layar menghitam
-/// dan visual novel bad ending langsung diputar (lewat Galeri Ending di Main Menu).
+/// hantu menerjang ke depan wajah sambil menjerit dan layar bergetar, lalu layar menghitam.
+/// Jika pemain masih punya kesempatan, pemain pingsan lalu sadar kembali; jika tidak, visual novel
+/// bad ending langsung diputar (lewat Galeri Ending di Main Menu).
 /// Dipanggil oleh <see cref="GhostRoaming"/>. Pasang di GameObject yang sama dengan hantu.
 /// </summary>
 public class GhostJumpscare : MonoBehaviour
@@ -39,6 +40,12 @@ public class GhostJumpscare : MonoBehaviour
     [Range(0f, 1f)] public float screamVolume = 1f;
     public Color flashColor = new Color(0.55f, 0f, 0f, 0.6f);
 
+    [Header("Pingsan (masih punya kesempatan)")]
+    [Tooltip("Lama layar hitam (detik) sebelum pemain sadar.")]
+    [Min(0f)] public float blackoutDuration = 1.2f;
+    [Tooltip("Lama pemain membuka mata (detik).")]
+    [Min(0f)] public float wakeUpDuration = 2.5f;
+
     [Header("Bad Ending")]
     [Tooltip("Nomor ending di Galeri Ending (1 = Ending 1) yang diputar sebagai visual novel setelah jumpscare.")]
     [Min(1)] public int badEndingNumber = 1;
@@ -47,10 +54,16 @@ public class GhostJumpscare : MonoBehaviour
 
     public bool IsPlaying { get; private set; }
 
+    private GameObject _overlay;
     private Image _flash;
     private Image _black;
+    private AudioSource _scream;
 
-    public void Play()
+    /// <summary>
+    /// Memutar jumpscare sampai bad ending. Jika <paramref name="onSurvived"/> diisi, pemain hanya pingsan:
+    /// onSurvived dipanggil saat layar hitam, lalu pemain sadar dan bisa bergerak lagi.
+    /// </summary>
+    public void Play(System.Action onSurvived = null)
     {
         if (IsPlaying) return;
         if (playerCamera == null) playerCamera = Camera.main;
@@ -62,17 +75,18 @@ public class GhostJumpscare : MonoBehaviour
         if (ghostRenderer == null) ghostRenderer = GetComponentInChildren<Renderer>();
 
         IsPlaying = true;
-        StartCoroutine(Sequence());
+        StartCoroutine(Sequence(onSurvived));
     }
 
-    private IEnumerator Sequence()
+    private IEnumerator Sequence(System.Action onSurvived)
     {
-        DisablePlayer();
+        SetPlayerControl(false);
 
         var agent = GetComponent<NavMeshAgent>();
         if (agent != null) agent.enabled = false;
 
         Transform cam = playerCamera.transform;
+        float nearClip = playerCamera.nearClipPlane;
         playerCamera.nearClipPlane = Mathf.Min(playerCamera.nearClipPlane, 0.05f);
 
         // Hantu menerjang dari arahnya sendiri, jadi kamera menoleh ke hantu.
@@ -126,7 +140,32 @@ public class GhostJumpscare : MonoBehaviour
         cam.localPosition = cameraLocal;
         SetAlpha(_black, 1f);
 
-        LoadBadEnding();
+        if (onSurvived == null)
+        {
+            LoadBadEnding();
+            yield break;
+        }
+
+        onSurvived();
+        playerCamera.nearClipPlane = nearClip;
+        yield return WakeUp();
+    }
+
+    private IEnumerator WakeUp()
+    {
+        yield return new WaitForSecondsRealtime(blackoutDuration);
+
+        SetPlayerControl(true);
+        for (float t = 0f; t < wakeUpDuration; t += Time.unscaledDeltaTime)
+        {
+            // Mata terbuka, terpejam sekali lagi, lalu terbuka penuh.
+            float eyelid = Mathf.Cos(t / wakeUpDuration * 1.5f * Mathf.PI);
+            SetAlpha(_black, eyelid * eyelid);
+            yield return null;
+        }
+
+        Destroy(_overlay);
+        IsPlaying = false;
     }
 
     private Vector3 FacePoint()
@@ -142,21 +181,25 @@ public class GhostJumpscare : MonoBehaviour
         return toFace.sqrMagnitude > 0.0001f ? Quaternion.LookRotation(toFace) : cam.rotation;
     }
 
-    private void DisablePlayer()
+    private void SetPlayerControl(bool active)
     {
         var controller = playerCamera.GetComponentInParent<PlayerController>();
         if (controller == null) return;
-        controller.enabled = false;
+        controller.enabled = active;
         var interact = controller.GetComponent<PlayerInteract>();
-        if (interact != null) interact.enabled = false;
+        if (interact != null) interact.enabled = active;
     }
 
     private void PlayScream()
     {
-        var source = playerCamera.gameObject.AddComponent<AudioSource>();
-        source.playOnAwake = false;
-        source.spatialBlend = 0f;
-        source.PlayOneShot(screamClip != null ? screamClip : CreateScreech(), screamVolume);
+        if (_scream == null)
+        {
+            _scream = playerCamera.gameObject.AddComponent<AudioSource>();
+            _scream.playOnAwake = false;
+            _scream.spatialBlend = 0f;
+        }
+        if (screamClip == null) screamClip = CreateScreech();
+        _scream.PlayOneShot(screamClip, screamVolume);
     }
 
     private void LoadBadEnding()
@@ -173,17 +216,17 @@ public class GhostJumpscare : MonoBehaviour
 
     private void CreateOverlay()
     {
-        var root = new GameObject("JumpscareOverlay", typeof(Canvas), typeof(CanvasScaler));
-        var canvas = root.GetComponent<Canvas>();
+        _overlay = new GameObject("JumpscareOverlay", typeof(Canvas), typeof(CanvasScaler));
+        var canvas = _overlay.GetComponent<Canvas>();
         canvas.renderMode = RenderMode.ScreenSpaceOverlay;
         canvas.sortingOrder = 1000;
-        var scaler = root.GetComponent<CanvasScaler>();
+        var scaler = _overlay.GetComponent<CanvasScaler>();
         scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
         scaler.referenceResolution = new Vector2(1920f, 1080f);
 
-        _flash = CreateImage(root.transform, "Flash", flashColor);
+        _flash = CreateImage(_overlay.transform, "Flash", flashColor);
         SetAlpha(_flash, flashColor.a);
-        _black = CreateImage(root.transform, "Fade", Color.black);
+        _black = CreateImage(_overlay.transform, "Fade", Color.black);
         SetAlpha(_black, 0f);
     }
 

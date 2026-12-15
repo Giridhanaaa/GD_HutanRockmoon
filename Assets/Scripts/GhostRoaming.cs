@@ -5,7 +5,8 @@ using System.Collections;
 /// <summary>
 /// Hantu berkeliling di antara waypoint. Saat pemain masuk Detection Range, hantu mengejar;
 /// saat pemain lolos lebih jauh dari Lose Range, hantu menyerah dan kembali ke rute.
-/// Jika pemain tertangkap (Catch Range), <see cref="GhostJumpscare"/> diputar.
+/// Jika pemain tertangkap (Catch Range), <see cref="GhostJumpscare"/> diputar: pemain hanya terluka dan hantu menjauh,
+/// sampai Chances habis dan bad ending diputar.
 /// </summary>
 public class GhostRoaming : MonoBehaviour
 {
@@ -35,6 +36,12 @@ public class GhostRoaming : MonoBehaviour
     [Tooltip("Pitch suara hantu (AudioSource) selama mengejar, sebagai tanda bahaya.")]
     public float chasePitch = 1.5f;
 
+    [Header("Kesempatan Pemain")]
+    [Tooltip("Tangkapan ke berapa yang memutar bad ending. Sebelum itu pemain hanya terluka.")]
+    [Min(1)] public int chances = 2;
+    [Tooltip("Lama (detik) hantu tidak bisa mengejar atau menangkap pemain lagi, dihitung sejak pemain pingsan.")]
+    public float gracePeriod = 10f;
+
     [Header("Jumpscare")]
     [Tooltip("Kosongkan untuk memakai GhostJumpscare di objek yang sama.")]
     public GhostJumpscare jumpscare;
@@ -43,6 +50,12 @@ public class GhostRoaming : MonoBehaviour
 
     public GhostState State { get; private set; } = GhostState.Roaming;
 
+    /// <summary>Kedekatan hantu dengan pemain: 0 di Lose Range (atau lebih jauh), 1 di Catch Range.</summary>
+    public float Proximity => Mathf.InverseLerp(loseRange, catchRange, DistanceToPlayer());
+
+    /// <summary>Pemain sudah pernah tertangkap.</summary>
+    public bool PlayerWounded => timesCaught > 0;
+
     private NavMeshAgent agent;
     private AudioSource voice;
     private float roamPitch = 1f;
@@ -50,6 +63,7 @@ public class GhostRoaming : MonoBehaviour
     private Coroutine waitRoutine;
     private float nextDetectTime;
     private float nextRepathTime;
+    private int timesCaught;
 
     void Awake()
     {
@@ -69,6 +83,8 @@ public class GhostRoaming : MonoBehaviour
         if (voice != null) roamPitch = voice.pitch;
 
         if (jumpscare == null) jumpscare = GetComponent<GhostJumpscare>();
+
+        if (GetComponent<GhostVignette>() == null) gameObject.AddComponent<GhostVignette>();
 
         if (player == null)
         {
@@ -94,9 +110,13 @@ public class GhostRoaming : MonoBehaviour
         if (State == GhostState.Caught || !agent.isOnNavMesh)
             return;
 
+        // Pemain sedang pingsan atau baru membuka mata.
+        if (jumpscare != null && jumpscare.IsPlaying)
+            return;
+
         float distance = DistanceToPlayer();
 
-        if (distance <= catchRange)
+        if (distance <= catchRange && Time.time >= nextDetectTime)
         {
             CatchPlayer();
             return;
@@ -208,8 +228,26 @@ public class GhostRoaming : MonoBehaviour
         agent.ResetPath();
         agent.isStopped = true;
 
-        if (jumpscare != null) jumpscare.Play();
-        else Debug.LogWarning("Pemain tertangkap, tetapi GhostJumpscare belum dipasang di hantu.", this);
+        timesCaught++;
+        if (jumpscare == null) Debug.LogWarning("Pemain tertangkap, tetapi GhostJumpscare belum dipasang di hantu.", this);
+        else if (timesCaught < chances) jumpscare.Play(LetPlayerGo);
+        else jumpscare.Play();
+    }
+
+    /// <summary>Pemain selamat (layar sedang hitam): hantu pindah ke waypoint terjauh dan kembali berkeliling.</summary>
+    void LetPlayerGo()
+    {
+        Vector3 position = FarthestWaypoint();
+        if (NavMesh.SamplePosition(position, out NavMeshHit hit, 5f, NavMesh.AllAreas))
+            position = hit.position;
+
+        // Agent dimatikan oleh jumpscare; dinyalakan lagi setelah hantu berada di NavMesh.
+        transform.position = position;
+        agent.enabled = true;
+        agent.isStopped = false;
+
+        GiveUp();
+        nextDetectTime = Time.time + gracePeriod;
     }
 
     float DistanceToPlayer()
@@ -239,6 +277,26 @@ public class GhostRoaming : MonoBehaviour
             }
         }
         return nearest;
+    }
+
+    /// <summary>Posisi waypoint yang paling jauh dari pemain, atau posisi hantu sekarang jika tidak ada waypoint.</summary>
+    Vector3 FarthestWaypoint()
+    {
+        Vector3 farthest = transform.position;
+        float best = -1f;
+        if (waypoints == null) return farthest;
+
+        foreach (Transform waypoint in waypoints)
+        {
+            if (waypoint == null) continue;
+            float distance = (waypoint.position - player.position).sqrMagnitude;
+            if (distance > best)
+            {
+                best = distance;
+                farthest = waypoint.position;
+            }
+        }
+        return farthest;
     }
 
     void ChooseNextWaypoint()
@@ -275,6 +333,7 @@ public class GhostRoaming : MonoBehaviour
         loseRange = Mathf.Max(loseRange, detectionRange);
         catchRange = Mathf.Max(0.1f, catchRange);
         giveUpCooldown = Mathf.Max(0f, giveUpCooldown);
+        gracePeriod = Mathf.Max(0f, gracePeriod);
     }
 
     void OnDrawGizmosSelected()
