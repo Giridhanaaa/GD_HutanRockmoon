@@ -1138,6 +1138,8 @@ MonoBehaviour:
   catchRange: 1.5
   giveUpCooldown: 3
   chasePitch: 1.5
+  chances: 2
+  gracePeriod: 10
   jumpscare: {fileID: 88326840}
 --- !u!195 &88326838
 NavMeshAgent:
@@ -1279,9 +1281,11 @@ MonoBehaviour:
   holdDuration: 1.4
   fadeDuration: 0.8
   shakeStrength: 0.05
-  screamClip: {fileID: 0}
+  screamClip: {fileID: 8300000, guid: 8ac47091490b9104a9c3c54a28b1d74e, type: 3}
   screamVolume: 1
   flashColor: {r: 0.55, g: 0, b: 0, a: 0.6}
+  blackoutDuration: 1.2
+  wakeUpDuration: 2.5
   badEndingNumber: 1
   endingScenePath: Assets/Scenes/MainMenu.unity
 --- !u!1001 &88773189

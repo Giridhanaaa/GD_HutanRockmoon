@@ -494,6 +494,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Hutan.UI.MainMenuController
   _gallery: {fileID: 763748570}
+  _animator: {fileID: 1451313100}
 --- !u!4 &281554998
 Transform:
   m_ObjectHideFlags: 0
@@ -2093,6 +2094,7 @@ MonoBehaviour:
   - {fileID: 1395228347}
   - {fileID: 1590853012}
   - {fileID: 91274226}
+  _header: {fileID: 524373299}
   _backButton: {fileID: 504018904}
   _slots:
   - {fileID: 660152224}
@@ -2225,6 +2227,9 @@ MonoBehaviour:
     - Image: {fileID: 21300000, guid: 9ba59e0822cf3e14cbf0804094cb0eb6, type: 3}
       Speaker: 
       Text: TRUE ENDING - MENJEMPUT PULANG
+  _animate: 1
+  _animationSpeed: 1
+  _menuAnimator: {fileID: 0}
   _unlockAll: 1
 --- !u!4 &763748571
 Transform:
@@ -3980,6 +3985,7 @@ GameObject:
   - component: {fileID: 1451313098}
   - component: {fileID: 1451313097}
   - component: {fileID: 1451313096}
+  - component: {fileID: 1451313100}
   m_Layer: 0
   m_Name: Main Menu Canvas
   m_TagString: Untagged
@@ -4078,6 +4084,47 @@ RectTransform:
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0, y: 0}
+--- !u!114 &1451313100
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1451313095}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b5e85de841a08a448b3be1deb944bc0b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Hutan.UI.MainMenuAnimator
+  _title: {fileID: 1744470669}
+  _items:
+  - {fileID: 1024806716}
+  - {fileID: 1395228348}
+  - {fileID: 1590853013}
+  - {fileID: 91274227}
+  _background: {fileID: 229126492}
+  _playIntro: 1
+  _lightsOnDuration: 1.2
+  _titleRevealDuration: 1.4
+  _itemDrift: {x: -40, y: 0}
+  _itemFlickerDuration: 0.6
+  _itemInterval: 0.15
+  _lampFlicker: 1
+  _lampFlickerInterval: {x: 6, y: 14}
+  _vignetteColor: {r: 0.06, g: 0, b: 0, a: 1}
+  _vignetteStrength: 0.75
+  _heartbeatPeriod: 1.6
+  _heartbeatStrength: 0.25
+  _backgroundZoom: 0.06
+  _backgroundPeriod: 24
+  _backgroundSway: 6
+  _titleTremble: 1.6
+  _titleGlitch: 1
+  _titleGlitchInterval: {x: 4, y: 9}
+  _addButtonFx: 1
+  _hoverScale: 1.05
+  _menuHoverOffset: {x: 18, y: 0}
+  _buttonTremble: 1.5
 --- !u!1 &1555865668
 GameObject:
   m_ObjectHideFlags: 0
